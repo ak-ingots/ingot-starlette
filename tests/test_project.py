@@ -5,14 +5,15 @@ import typing as t
 import unittest
 from unittest import mock
 
+from ingots.defaults import Project
+from ingots.defaults.cli import CommandRunner
+
 import ingot_starlette
 from ingot_starlette.__main__ import main
 from ingot_starlette.logging import StarletteLoggingUnit
 from ingot_starlette.settings import StarletteSettingsUnit
 from ingot_starlette.settings.configs import StarletteConfigs
 from ingot_starlette.starlette import StarletteUnit
-from ingots.defaults import Project
-from ingots.defaults.cli import CommandRunner
 
 
 class ProjectTestCase(unittest.TestCase):

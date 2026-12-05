@@ -23,8 +23,9 @@ if t.TYPE_CHECKING:
 
     from starlette.routing import BaseRoute
 
-    from project import EchoProject
     from ingot_starlette.operations import OperationStream
+
+    from project import EchoProject
 
 NDJSON: t.Final = "application/x-ndjson"
 

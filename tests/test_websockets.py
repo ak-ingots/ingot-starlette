@@ -5,9 +5,6 @@ import typing as t
 import unittest
 
 from asgi import app
-from project import EchoProject
-from extensions.starlette import EchoStarletteUnit
-from extensions.starlette.ws import EchoWebSocketsUnit
 from ingots.puer import Factory, Slot
 from starlette.testclient import TestClient, WebSocketDenialResponse
 from starlette.websockets import WebSocket, WebSocketDisconnect
@@ -18,6 +15,10 @@ from ingot_starlette.starlette.websockets import (
     StarletteWebSocketRoute,
 )
 from ingot_starlette.starlette.websockets.guards import is_origin_allowed
+
+from extensions.starlette import EchoStarletteUnit
+from extensions.starlette.ws import EchoWebSocketsUnit
+from project import EchoProject
 
 if t.TYPE_CHECKING:
     from collections.abc import Iterator

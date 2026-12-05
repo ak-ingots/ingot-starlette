@@ -4,9 +4,6 @@ import typing as t
 import unittest
 
 from asgi import app
-from project import EchoProject
-from extensions.starlette import EchoStarletteUnit
-from extensions.starlette.pages import EchoPagesUnit
 from ingots.puer import Slot
 from starlette.requests import HTTPConnection
 from starlette.testclient import TestClient
@@ -17,6 +14,10 @@ from ingot_starlette.starlette.errors import (
     StarletteHtmlProblemRenderer,
     StarletteProblem,
 )
+
+from extensions.starlette import EchoStarletteUnit
+from extensions.starlette.pages import EchoPagesUnit
+from project import EchoProject
 
 HTML: t.Final = "text/html; charset=utf-8"
 PROBLEM: t.Final = "application/problem+json"

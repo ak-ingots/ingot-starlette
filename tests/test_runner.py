@@ -6,7 +6,6 @@ from unittest import mock
 
 import httpx
 import uvicorn
-from project import EchoProject
 from ingots.defaults.cli import ProjectCliArgs
 from ingots.puer import UserError
 from starlette.exceptions import HTTPException
@@ -17,6 +16,8 @@ from starlette.routing import Route, Router
 from starlette.testclient import TestClient
 
 from ingot_starlette.runner import StarletteRunner
+
+from project import EchoProject
 
 
 class RunnerTestCase(unittest.TestCase):
