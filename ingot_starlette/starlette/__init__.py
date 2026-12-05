@@ -85,7 +85,7 @@ class StarletteUnit(StarletteEndpoint, Unit):
     ) -> ResultType:
         """Runs an operation for the caller of a request or a WebSocket."""
         operations = self.project.operations
-        metadata = operations.create_metadata(await self.callers.get(connection))
+        metadata = operations.create_metadata(caller=await self.callers.get(connection))
         return await operations.runner.run(factory, parameters, metadata)
 
     @t.final

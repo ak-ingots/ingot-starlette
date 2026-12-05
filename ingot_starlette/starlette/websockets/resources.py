@@ -109,7 +109,7 @@ class BaseStarletteWebSocketResource(Entity):
     ) -> ResultType:
         """Runs an operation for the caller of the connection, a run of its own."""
         operations = self.project.operations
-        metadata = operations.create_metadata(self._caller)
+        metadata = operations.create_metadata(caller=self._caller)
         return await operations.runner.run(factory, parameters, metadata)
 
     async def _open(self) -> None:

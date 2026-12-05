@@ -4,6 +4,7 @@ __all__ = ("StarletteCallers",)
 
 import typing as t
 
+from ingots.defaults.operations import ANONYMOUS
 from ingots.puer import Entity
 
 if t.TYPE_CHECKING:
@@ -15,9 +16,9 @@ if t.TYPE_CHECKING:
 class StarletteCallers(Entity):
     """
     Tells the caller of a request or a WebSocket by what it bears, its
-    headers, its cookies, its session: the anonymous one of
-    ``operations.callers`` here. An addon telling the callers by a session,
-    a token, overrides :meth:`_get_caller`.
+    headers, its cookies, its session: the anonymous one here, ``ANONYMOUS``
+    of the operations, with no permissions. An addon telling the callers by
+    a session, a token, overrides :meth:`_get_caller`.
     """
 
     project: "Project"
@@ -28,4 +29,4 @@ class StarletteCallers(Entity):
         return await self._get_caller(connection)
 
     async def _get_caller(self, connection: "HTTPConnection") -> "Caller":
-        return self.project.operations.callers.get_anonymous()
+        return ANONYMOUS

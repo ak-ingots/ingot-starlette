@@ -22,20 +22,15 @@ from .errors import EchoFailedError
 if t.TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
-    from . import EchoUnit
-
 logger = logging.getLogger(__name__)
 
 
 class BaseEchoOperation(BaseOperation[str, str]):
-    """An operation of the echo, anyone may run."""
-
-    parent: "EchoUnit"
+    """An operation of the echo, anyone may run: it requires nothing."""
 
     @t.override
     def _get_permissions(self) -> Permissions:
-        permissions = self.parent.permissions
-        return permissions(permissions.flags.CAN_ECHO)
+        return Permissions()
 
 
 class SendEchoOperation(BaseEchoOperation):
@@ -62,12 +57,9 @@ class TicksParameters:
 class TicksOperation(BaseStreamOperation[TicksParameters, int]):
     """The ticks, a stream: what a server sends of itself, a state of a game."""
 
-    parent: "EchoUnit"
-
     @t.override
     def _get_permissions(self) -> Permissions:
-        permissions = self.parent.permissions
-        return permissions(permissions.flags.CAN_ECHO)
+        return Permissions()
 
     @t.override
     async def _stream(
