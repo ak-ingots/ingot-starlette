@@ -17,7 +17,6 @@ import json
 import typing as t
 
 import h11
-
 from ingots.defaults.settings import SettingsUnit
 from ingots.defaults.settings.configs import IntConfig, StrConfig
 from ingots.perf import PerfConfigs, PerfStandProject

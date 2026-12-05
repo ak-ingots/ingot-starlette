@@ -52,11 +52,11 @@ provides the environments and interpreters.
 
 ```bash
 make check        # what CI runs: lint, test, coverage, wheel-test, cl-check
-make lint         # black --check, flake8, mypy --strict
+make lint         # black --check, isort --check, flake8, mypy --strict
 make test         # unittest on the working tree
 make coverage     # the same under coverage; fails below 99%
 make wheel-test   # unittest on the built wheel, PYTHONS="3.14 3.15"
-make format       # black
+make format       # isort, black
 make proto        # the code of tests/proto/*.proto
 make perf-smoke   # the scenarios of perf/demo, dry, against the demo in Docker
 ```

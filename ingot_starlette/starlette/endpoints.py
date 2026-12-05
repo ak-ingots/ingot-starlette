@@ -9,9 +9,8 @@ from ingots.puer import Entity
 if t.TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from starlette.routing import BaseRoute
-
     from ingots.defaults import Project
+    from starlette.routing import BaseRoute
 
 
 class StarletteEndpoint(Entity):

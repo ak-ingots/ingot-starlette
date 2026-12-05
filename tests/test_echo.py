@@ -4,10 +4,6 @@ import typing as t
 import unittest
 
 from asgi import app
-from project import EchoProject
-from extensions.starlette import EchoStarletteUnit
-from extensions.starlette.api import EchoApiUnit
-from extensions.starlette.api.echo import EchoEndpoint
 from ingots.puer import Slot
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -15,6 +11,11 @@ from starlette.routing import Route
 from starlette.testclient import TestClient
 
 from ingot_starlette.runner import StarletteRunner
+
+from extensions.starlette import EchoStarletteUnit
+from extensions.starlette.api import EchoApiUnit
+from extensions.starlette.api.echo import EchoEndpoint
+from project import EchoProject
 
 if t.TYPE_CHECKING:
     from collections.abc import Iterator

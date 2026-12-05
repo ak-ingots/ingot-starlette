@@ -9,7 +9,6 @@ from starlette.middleware import Middleware
 
 from ..errors import StarletteJsonProblemRenderer
 from ..subtrees import BaseStarletteSubtreeUnit
-
 from .guards import StarletteJsonOnlyMiddleware
 
 if t.TYPE_CHECKING:
