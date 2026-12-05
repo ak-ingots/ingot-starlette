@@ -2,6 +2,13 @@
 
 <!-- towncrier release notes start -->
 
+## [0.6.0] - 2026-12-05
+### Changed
+- On ingots 0.39: a request or a WebSocket is of `ANONYMOUS` of the
+  operations by default, a caller with no permissions, in place of the
+  anonymous caller of `operations.callers`; the demo opens its echo by
+  operations requiring nothing.
+
 ## [0.5.0] - 2026-11-27
 ### Changed
 - On ingots 0.38: the command line a domain of the defaults, its runner
