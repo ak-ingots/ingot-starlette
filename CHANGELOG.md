@@ -2,6 +2,10 @@
 
 <!-- towncrier release notes start -->
 
+## [0.7.0] - 2026-12-24
+### Changed
+- On ingots 0.40.
+
 ## [0.6.0] - 2026-12-05
 ### Changed
 - On ingots 0.39: a request or a WebSocket is of `ANONYMOUS` of the
