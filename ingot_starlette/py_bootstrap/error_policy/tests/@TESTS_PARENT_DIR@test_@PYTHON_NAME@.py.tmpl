@@ -1,0 +1,37 @@
+from ingot_starlette.starlette.errors import StarletteErrorsUnit
+from ingots.defaults import Project
+from ingots.puer import Slot
+from ingots.testing import ProjectFixture, ProjectTestCase
+
+from @EXCEPTION_MODULE@ import @EXCEPTION_CLASS@
+from @IMPORT_PATH@ import @CLASS_NAME@ErrorPolicy
+
+
+class @CLASS_NAME@Raised(@EXCEPTION_CLASS@):
+    """The exception of the domain, built with no arguments of its own."""
+
+    def __init__(self) -> None:
+        Exception.__init__(self, "it failed")
+
+
+class @CLASS_NAME@ErrorsUnit(StarletteErrorsUnit):
+    @PYTHON_NAME@ = Slot(@CLASS_NAME@ErrorPolicy)
+
+
+class @CLASS_NAME@Project(Project):
+    holder = Slot(@CLASS_NAME@ErrorsUnit)
+
+
+class @CLASS_NAME@ErrorPolicyTestCase(ProjectTestCase):
+    project = ProjectFixture(@CLASS_NAME@Project)
+
+    async def test_the_exception_is_its_problem(self) -> None:
+        errors = self.project.holder
+        error = @CLASS_NAME@Raised()
+        policy = errors.find_policy(error)
+        self.assertIs(policy, errors.@PYTHON_NAME@)
+        problem = policy.encode(error)
+        self.assertEqual(problem.status, @STATUS@)
+        self.assertEqual(problem.type, "@PROBLEM_URL@/@HYPHEN_NAME@")
+        self.assertEqual(problem.title, "@TITLE@")
+        self.assertEqual(problem.detail, "it failed")

@@ -91,6 +91,27 @@ Set as environment variables with the prefix of the project
 | `STARLETTE_LOGGING_LEVEL` | `INFO` | the level of the logger of the addon, `ingot_starlette` |
 | `STARLETTE_IS_DEBUG` | `False` | whether a failed request answers with its traceback; never in production |
 
+### Bootstraps
+
+The addon ships the bootstraps of what an application writes once for each
+exception, of the domain `ingot-starlette` of
+[ak-py-bootstrap](https://ak-py-bootstrap.readthedocs.io/en/stable/);
+the tool needs `ingot-starlette` next to it:
+
+```sh
+uvx --from ak-py-bootstrap --with ingot-starlette bootstrap describe ingot-starlette/error-policy
+uvx --from ak-py-bootstrap --with ingot-starlette bootstrap build ingot-starlette/error-policy \
+    --name order-failed --parent ingot_shop.errors \
+    --exception ingot_shop.errors.OrderFailedError \
+    --problem-url https://shop.example.com/problems
+```
+
+`ingot-starlette/error-policy` writes `OrderFailedErrorPolicy`, the problem
+(`--status`, `409` by default, its type `<problem-url>/order-failed`) a
+request raising the exception answers with, and a test of it. The slot of
+the policy in the errors unit of the application is yours, `build` says
+how; run `black` on the result.
+
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/) and `make`; uv fetches the

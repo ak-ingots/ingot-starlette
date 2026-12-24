@@ -47,6 +47,9 @@ issues = "https://github.com/ak-ingots/ingot-starlette/issues"
 changelog = "https://github.com/ak-ingots/ingot-starlette/blob/main/CHANGELOG.md"
 ecosystem = "https://github.com/ak-ingots/ingots-libs"
 
+[project.entry-points.py_bootstrap]
+ingot-starlette = "ingot_starlette.py_bootstrap"
+
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14"]
 build-backend = "uv_build"
@@ -77,6 +80,7 @@ dev = [
     "protobuf>=6.31,<8",
     "types-protobuf>=7.35.1.20260906",
     "uvicorn",
+    "ak-py-bootstrap>=0.13.0,<0.14",
 ]
 changelog = ["towncrier"]
 # the server of the demo in its image, `make perf-build` exporting it
