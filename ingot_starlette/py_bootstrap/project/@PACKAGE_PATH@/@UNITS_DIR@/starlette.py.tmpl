@@ -1,0 +1,27 @@
+"""
+Starlette in the project: its errors and the api subtree, at ``/api``, with
+the endpoints of the resources.
+"""
+
+__all__ = (
+    "@CLASS_NAME@ApiUnit",
+    "@CLASS_NAME@StarletteErrorsUnit",
+    "@CLASS_NAME@StarletteUnit",
+)
+
+from ingot_starlette.starlette import StarletteApiUnit, StarletteUnit
+from ingot_starlette.starlette.errors import StarletteErrorsUnit
+from ingots.puer import Slot
+
+
+class @CLASS_NAME@StarletteErrorsUnit(StarletteErrorsUnit):
+    """The policies of the errors of the project go into its slots."""
+
+
+class @CLASS_NAME@ApiUnit(StarletteApiUnit):
+    """The endpoints of the API go into its slots and its `_iter_routes`."""
+
+
+class @CLASS_NAME@StarletteUnit(StarletteUnit):
+    errors = Slot(@CLASS_NAME@StarletteErrorsUnit)
+    api = Slot(@CLASS_NAME@ApiUnit)

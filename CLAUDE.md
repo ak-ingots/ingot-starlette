@@ -37,9 +37,11 @@ A library (ADR 0003), Python >= 3.14, part of the
   `make proto` and committed.
 - `py_bootstrap/`, the domain `ingot-starlette` of `bootstrap`: `endpoint/`
   (`ingot-starlette/endpoint`), `error_policy/`
-  (`ingot-starlette/error-policy`), its templates and the test of each in
-  `tests/`; the `Params` are those of `ingots.py_bootstrap`; the templates
-  are plain, and no tool of the checks reads them (`*.tmpl`).
+  (`ingot-starlette/error-policy`), `project/` (`ingot-starlette/project`,
+  including `ingots/project` and owning its files that differ: `project.py`,
+  `settings.py`, `logging.py`, `starlette.py`, `asgi.py`), its
+  templates and the test of each in `tests/`; the `Params` are those of
+  `ingots.py_bootstrap`; the templates are plain, and no tool of the checks reads them (`*.tmpl`).
 - `operations/`: `BaseStreamOperation`, an operation giving a stream, a
   draft for `ingots`.
 - `examples/demo`: an application the tests run (`PYTHONPATH`, the copy of

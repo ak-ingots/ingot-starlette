@@ -38,7 +38,8 @@ never that of its operation: with the same name and parent `operation` and
 `endpoint` write the same path, and the tool skips the second.
 
 The settings unit of the project must be a `StarletteSettingsUnit`
-(`ingot_starlette.settings`), or the project lacks the Starlette configs.
+(`ingot_starlette.settings`), or the project lacks the Starlette configs:
+`ingot-starlette/project` writes a project that has it.
 
 A new package `@PARENT@` needs an `__init__.py` too.
 

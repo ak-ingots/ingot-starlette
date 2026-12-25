@@ -45,7 +45,7 @@ TOOLS ?= httpx uvicorn
 
 # What the tests of the bootstraps import, beside the wheel: the same range as
 # the dev group of pyproject.toml.
-TEST_DEPS ?= ak-py-bootstrap>=0.13.0,<0.14
+TEST_DEPS ?= ak-py-bootstrap>=0.14.0,<0.15
 
 # The tests of tests/ on WHEEL, with TOOLS, once per interpreter in PYTHONS: for `wheel-test`
 # and for the workflow `index-test` of the meta repository, which the `release`
