@@ -94,7 +94,7 @@ Set as environment variables with the prefix of the project
 ### Bootstraps
 
 The addon ships the bootstraps of what an application writes once for each
-exception, of the domain `ingot-starlette` of
+endpoint and each exception, of the domain `ingot-starlette` of
 [ak-py-bootstrap](https://ak-py-bootstrap.readthedocs.io/en/stable/);
 the tool needs `ingot-starlette` next to it:
 
@@ -111,6 +111,20 @@ uvx --from ak-py-bootstrap --with ingot-starlette bootstrap build ingot-starlett
 request raising the exception answers with, and a test of it. The slot of
 the policy in the errors unit of the application is yours, `build` says
 how; run `black` on the result.
+
+```sh
+uvx --from ak-py-bootstrap --with ingot-starlette bootstrap build ingot-starlette/endpoint \
+    --name order --parent ingot_shop.extensions.starlette.api \
+    --project ingot_shop.project.ShopProject --unit orders
+```
+
+`ingot-starlette/endpoint` writes `OrderEndpoint` (into a package of its own,
+never that of the operation of the same name), its route `POST /order`
+decoding the JSON body and running `op_order` of the unit `orders` of the
+project, and a test serving a tiny project by `TestClient`. The module fails
+`mypy` until the unit has `op_order`: the slot of the endpoint in the api
+subtree, the paths and the types of the body and the result are yours,
+`build` lists them.
 
 ## Development
 

@@ -1,0 +1,63 @@
+import typing as t
+import unittest
+
+from ingot_starlette import StarletteProject
+from ingot_starlette.runner import StarletteRunner
+from ingot_starlette.starlette import StarletteApiUnit, StarletteUnit
+from ingots.defaults.operations import BaseOperation, OperationMetadata, Permissions
+from ingots.puer import Factory, Slot, Unit
+from starlette.testclient import TestClient
+
+from @IMPORT_PATH@ import @CLASS_NAME@Endpoint
+
+if t.TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from starlette.routing import BaseRoute
+
+
+class Tiny@CLASS_NAME@Operation(BaseOperation[t.Any, t.Any]):
+    @t.override
+    def _get_permissions(self) -> Permissions:
+        return Permissions()
+
+    @t.override
+    async def _run(self, parameters: t.Any, metadata: OperationMetadata) -> t.Any:
+        return {"received": parameters}
+
+
+class Tiny@CLASS_NAME@Unit(Unit):
+    op_@PYTHON_NAME@ = Factory(Tiny@CLASS_NAME@Operation)
+
+
+class Tiny@CLASS_NAME@ApiUnit(StarletteApiUnit):
+    @PYTHON_NAME@ = Slot(@CLASS_NAME@Endpoint)
+
+    @t.override
+    def _iter_routes(self) -> "Iterator[BaseRoute]":
+        yield from self.@PYTHON_NAME@.get_routes()
+
+
+class Tiny@CLASS_NAME@StarletteUnit(StarletteUnit):
+    api = Slot(Tiny@CLASS_NAME@ApiUnit)
+
+
+class Tiny@CLASS_NAME@Project(StarletteProject):
+    starlette = Slot(Tiny@CLASS_NAME@StarletteUnit)
+    @UNIT@ = Slot(Tiny@CLASS_NAME@Unit)
+
+
+class @CLASS_NAME@EndpointTestCase(unittest.TestCase):
+    @t.override
+    def setUp(self) -> None:
+        runner = StarletteRunner(Tiny@CLASS_NAME@Project)
+        self.client = self.enterContext(TestClient(runner))
+
+    def test_the_post_runs_the_operation_and_answers_its_result(self) -> None:
+        response = self.client.post("/api/@HYPHEN_NAME@", json={"key": "value"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"received": {"key": "value"}})
+
+    def test_no_other_method_is_routed(self) -> None:
+        response = self.client.get("/api/@HYPHEN_NAME@")
+        self.assertEqual(response.status_code, 405)
