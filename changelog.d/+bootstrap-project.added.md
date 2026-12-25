@@ -1,1 +1,0 @@
-Added the bootstrap `ingot-starlette/project`, a project that serves HTTP over Starlette: its settings, logging and Starlette units, the project, an ASGI application, an entry point and a test, flat or as a package.

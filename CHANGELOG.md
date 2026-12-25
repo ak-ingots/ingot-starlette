@@ -2,6 +2,15 @@
 
 <!-- towncrier release notes start -->
 
+## [0.8.0] - 2026-12-25
+### Added
+- Added `ingot-starlette/endpoint` to the bootstraps of the domain `ingot-starlette`: the endpoint of a resource, its `POST` route running an operation, and its test.
+- Added the bootstrap `ingot-starlette/project`, a project that serves HTTP over Starlette: its settings, logging and Starlette units, the project, an ASGI application, an entry point and a test, flat or as a package.
+- Added the domain `ingot-starlette` of `bootstrap` with `ingot-starlette/error-policy`, the policy of an exception of the application and its test.
+
+### Changed
+- On ingots 0.41.
+
 ## [0.7.0] - 2026-12-24
 ### Changed
 - On ingots 0.40.
