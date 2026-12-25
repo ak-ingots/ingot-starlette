@@ -20,9 +20,18 @@ USUAL = {
 }
 
 
+EP_REF = "ingot-starlette/endpoint"
+EP_USUAL = {
+    "name": "demo-shop",
+    "parent": "ingot_shop.orders",
+    "project": "ingot_shop.project.ShopProject",
+    "unit": "orders",
+}
+
+
 class DomainTestCase(BootstrapContractMixin, unittest.TestCase):
     DOMAIN = "ingot-starlette"
-    PARAMS = {REF: USUAL}
+    PARAMS = {REF: USUAL, EP_REF: EP_USUAL}
 
 
 class ErrorPolicyFilesTestCase(unittest.TestCase):
@@ -251,3 +260,198 @@ class ErrorPolicyParamsTestCase(unittest.TestCase):
 
     def test_a_url_with_a_space_is_refused(self) -> None:
         self.assert_refused(problem_url="https://shop.example.com/a b")
+
+
+class EndpointFilesTestCase(unittest.TestCase):
+    def test_the_endpoint_goes_into_its_parent(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            self.assertTrue((out / "ingot_shop/orders/demo_shop.py").is_file())
+
+    def test_the_test_mirrors_the_parent(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            self.assertTrue((out / "tests/orders/test_demo_shop.py").is_file())
+
+    def test_a_parent_of_one_part_puts_the_test_at_the_root_of_the_tests(self) -> None:
+        params = {**EP_USUAL, "parent": "ingot_shop"}
+        with built(EP_REF, params) as out:
+            self.assertTrue((out / "ingot_shop/demo_shop.py").is_file())
+            self.assertTrue((out / "tests/test_demo_shop.py").is_file())
+
+    def test_only_the_endpoint_and_its_test_are_built(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            files = sorted(
+                str(p.relative_to(out)) for p in out.rglob("*") if p.is_file()
+            )
+        self.assertEqual(
+            files,
+            ["ingot_shop/orders/demo_shop.py", "tests/orders/test_demo_shop.py"],
+        )
+
+
+class EndpointContentTestCase(unittest.TestCase):
+    def source(self, params: dict[str, str] = EP_USUAL) -> str:
+        with built(EP_REF, params) as out:
+            return (out / "ingot_shop/orders/demo_shop.py").read_text()
+
+    def test_the_endpoint_is_named_after_the_name(self) -> None:
+        text = self.source()
+        self.assertIn("class DemoShopEndpoint(StarletteEndpoint):", text)
+        self.assertIn('__all__ = ("DemoShopEndpoint",)', text)
+
+    def test_the_route_is_a_post_at_the_hyphen_name(self) -> None:
+        text = self.source()
+        self.assertIn('Route("/demo-shop", self.post, methods=["POST"])', text)
+        self.assertIn("async def post(self, request: Request)", text)
+
+    def test_the_route_is_yielded_by_iter_routes(self) -> None:
+        text = self.source()
+        self.assertIn("@t.override\n    def _iter_routes(self)", text)
+
+    def test_the_operation_is_run_by_the_starlette_unit(self) -> None:
+        text = self.source()
+        self.assertIn("self.project.orders.op_demo_shop", text)
+        self.assertIn("self.project.starlette.run_operation(", text)
+
+    def test_the_operation_is_named_after_the_python_name_of_a_snake_name(
+        self,
+    ) -> None:
+        params = {**EP_USUAL, "name": "list_orders"}
+        with built(EP_REF, params) as out:
+            text = (out / "ingot_shop/orders/list_orders.py").read_text()
+        self.assertIn("class ListOrdersEndpoint(", text)
+        self.assertIn(".op_list_orders", text)
+        self.assertIn('Route("/list-orders"', text)
+
+    def test_the_project_is_annotated_under_type_checking(self) -> None:
+        text = self.source()
+        self.assertIn("if t.TYPE_CHECKING:\n", text)
+        self.assertIn("    from ingot_shop.project import ShopProject\n", text)
+        self.assertIn('project: "ShopProject"', text)
+
+    def test_the_endpoint_imports_what_it_uses(self) -> None:
+        text = self.source()
+        self.assertIn("from ingot_starlette.starlette import StarletteEndpoint\n", text)
+        self.assertIn("from starlette.routing import Route\n", text)
+
+    def test_the_test_imports_the_endpoint(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            test = (out / "tests/orders/test_demo_shop.py").read_text()
+        self.assertIn(
+            "from ingot_shop.orders.demo_shop import DemoShopEndpoint\n", test
+        )
+
+    def test_the_test_builds_a_tiny_project_with_the_unit_given(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            test = (out / "tests/orders/test_demo_shop.py").read_text()
+        self.assertIn("op_demo_shop = Factory(", test)
+        self.assertIn("orders = Slot(", test)
+        self.assertIn("demo_shop = Slot(DemoShopEndpoint)", test)
+        self.assertNotIn("ingot_shop.project", test)
+
+    def test_the_test_calls_the_route_through_the_api_subtree(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            test = (out / "tests/orders/test_demo_shop.py").read_text()
+        self.assertIn('"/api/demo-shop"', test)
+        self.assertIn("TestClient", test)
+        self.assertIn("405", test)
+
+
+class EndpointFormatTestCase(unittest.TestCase):
+    def test_the_generated_files_compile(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            for path in sorted(out.rglob("*.py")):
+                with self.subTest(path=path.name):
+                    compile(path.read_text(), str(path), "exec")
+
+    def test_the_generated_files_are_within_88_columns(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            for path in sorted(out.rglob("*.py")):
+                for number, line in enumerate(path.read_text().splitlines(), 1):
+                    with self.subTest(path=path.name, line=number):
+                        self.assertLessEqual(len(line), 88)
+
+    @unittest.skipIf(black is None, "black is not installed")
+    def test_the_generated_files_are_what_black_makes_of_them(self) -> None:
+        assert black is not None
+        cases = (
+            EP_USUAL,
+            {**EP_USUAL, "name": "shop", "parent": "ingot_shop"},
+            {**EP_USUAL, "name": "list_orders"},
+        )
+        for params in cases:
+            with self.subTest(params=params), built(EP_REF, params) as out:
+                for path in sorted(out.rglob("*.py")):
+                    text = path.read_text()
+                    formatted = black.format_str(text, mode=black.Mode())
+                    self.assertEqual(text, formatted, path.name)
+
+
+class EndpointNextStepsTestCase(unittest.TestCase):
+    def steps(self, params: dict[str, str] = EP_USUAL) -> str:
+        with tempfile.TemporaryDirectory() as name:
+            plan = make_plan(load(EP_REF), Path(name), params)
+        self.assertTrue(plan.next_steps)
+        return "\n".join(plan.next_steps)
+
+    def test_the_next_steps_are_told_filled_in(self) -> None:
+        text = self.steps()
+        self.assertNotRegex(text, r"@[A-Z_]+@")
+        self.assertIn("    @t.override\n", text)
+
+    def test_the_next_steps_name_the_operation_and_its_unit(self) -> None:
+        text = self.steps()
+        self.assertIn("op_demo_shop", text)
+        self.assertIn("`orders`", text)
+        self.assertIn("`ingot_shop.project.ShopProject`", text)
+
+    def test_the_next_steps_name_the_slot_and_the_routes_hook(self) -> None:
+        text = self.steps()
+        self.assertIn("demo_shop = Slot(DemoShopEndpoint)", text)
+        self.assertIn("_iter_routes", text)
+
+    def test_the_next_steps_name_the_path(self) -> None:
+        self.assertIn("/demo-shop", self.steps())
+
+    def test_the_next_steps_tell_an_operation_giving_none(self) -> None:
+        self.assertIn("none", self.steps())
+
+    def test_the_class_the_steps_name_is_the_one_built(self) -> None:
+        with built(EP_REF, EP_USUAL) as out:
+            sources = "".join(p.read_text() for p in out.rglob("*.py"))
+        self.assertIn("class DemoShopEndpoint", sources)
+
+
+class EndpointParamsTestCase(unittest.TestCase):
+    def assert_refused(self, **bad: str) -> None:
+        with self.assertRaises(InvalidParamError):
+            with built(EP_REF, {**EP_USUAL, **bad}):
+                pass
+
+    def assert_required(self, key: str) -> None:
+        params = {k: v for k, v in EP_USUAL.items() if k != key}
+        with self.assertRaisesRegex(MissingParamsError, key):
+            with built(EP_REF, params):
+                pass
+
+    def test_a_project_is_required(self) -> None:
+        self.assert_required("project")
+
+    def test_a_unit_is_required(self) -> None:
+        self.assert_required("unit")
+
+    def test_a_parent_is_required(self) -> None:
+        self.assert_required("parent")
+
+    def test_a_project_with_no_module_is_refused(self) -> None:
+        self.assert_refused(project="ShopProject")
+
+    def test_a_project_that_is_not_a_class_name_is_refused(self) -> None:
+        self.assert_refused(project="ingot_shop.project.shop_project")
+
+    def test_a_project_nested_in_a_class_is_refused(self) -> None:
+        self.assert_refused(project="ingot_shop.project.Outer.Inner")
+
+    def test_a_unit_that_is_not_an_attribute_name_is_refused(self) -> None:
+        for unit in ("Orders", "my-orders", "orders.sub", "1orders", "a b"):
+            with self.subTest(unit=unit):
+                self.assert_refused(unit=unit)

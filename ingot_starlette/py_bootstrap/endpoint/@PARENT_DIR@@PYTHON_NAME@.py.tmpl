@@ -1,0 +1,36 @@
+"""
+The endpoint of @TITLE@: its route, the request decoded and the response
+encoded here, the work done by its operation.
+"""
+
+__all__ = ("@CLASS_NAME@Endpoint",)
+
+import typing as t
+
+from ingot_starlette.starlette import StarletteEndpoint
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+if t.TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from starlette.routing import BaseRoute
+
+    from @PROJECT_MODULE@ import @PROJECT_CLASS@
+
+
+class @CLASS_NAME@Endpoint(StarletteEndpoint):
+    """``POST /@HYPHEN_NAME@``, its body the parameters of the operation."""
+
+    project: "@PROJECT_CLASS@"
+
+    async def post(self, request: Request) -> Response:
+        body = await request.json()
+        operation = self.project.@UNIT@.op_@PYTHON_NAME@
+        result = await self.project.starlette.run_operation(operation, body, request)
+        return JSONResponse(result)
+
+    @t.override
+    def _iter_routes(self) -> "Iterator[BaseRoute]":
+        yield Route("/@HYPHEN_NAME@", self.post, methods=["POST"])
