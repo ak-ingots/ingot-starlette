@@ -32,7 +32,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "ingots>=0.40.0,<0.41",
+    "ingots>=0.41.0,<0.42",
     "starlette>=1.10,<2",
 ]
 
@@ -80,7 +80,7 @@ dev = [
     "protobuf>=6.31,<8",
     "types-protobuf>=7.35.1.20260906",
     "uvicorn",
-    "ak-py-bootstrap>=0.13.0,<0.14",
+    "ak-py-bootstrap>=0.14.0,<0.15",
 ]
 changelog = ["towncrier"]
 # the server of the demo in its image, `make perf-build` exporting it

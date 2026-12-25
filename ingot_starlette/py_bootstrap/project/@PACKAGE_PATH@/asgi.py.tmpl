@@ -1,0 +1,7 @@
+"""The application of Starlette, the project inside, for an ASGI server."""
+
+from ingot_starlette.runner import StarletteRunner
+
+from @ROOT_IMPORT@project import @CLASS_NAME@Project
+
+app = StarletteRunner(@CLASS_NAME@Project)

@@ -126,6 +126,18 @@ project, and a test serving a tiny project by `TestClient`. The module fails
 subtree, the paths and the types of the body and the result are yours,
 `build` lists them.
 
+`ingot-starlette/project` writes the project of an application over
+Starlette, over `ingots/project` (which it includes, with its `--name` and
+`--parent`): the settings, logging and Starlette units over those of the
+addon, the api subtree with no endpoint yet, `asgi.py` with the application
+for an ASGI server (`uvicorn asgi:app`), an entry point and a test. With no
+name it is a flat application; with one, a package:
+
+```sh
+uvx --from ak-py-bootstrap --with ingot-starlette bootstrap build ingot-starlette/project \
+    --name demo-shop --parent shop
+```
+
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/) and `make`; uv fetches the
