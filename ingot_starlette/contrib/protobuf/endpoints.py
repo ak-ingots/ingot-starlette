@@ -100,15 +100,11 @@ class BaseStarletteProtobufEndpoint(StarletteEndpoint):
             name = descriptor.name
             try:
                 if rule.body == "*":
-                    data = json.loads(await request.body() or b"{}")
-                    if not isinstance(data, dict):
-                        raise ValueError("not an object")
+                    data = _read_body(await request.body())
                 else:
                     data = _read_query(request, rule, descriptor)
                 json_format.ParseDict(data, message)
                 json_format.ParseDict(_read_path(request, descriptor), message)
-            except RecursionError:
-                raise HTTPException(400, f"not a {name}: nested too deep") from None
             except (ValueError, json_format.ParseError) as error:
                 raise HTTPException(400, f"not a {name}: {error}") from None
             reply = await rpc.handler(message, request)
@@ -121,6 +117,28 @@ class BaseStarletteProtobufEndpoint(StarletteEndpoint):
             )
 
         return endpoint
+
+
+def _read_body(body: bytes) -> dict[str, t.Any]:
+    try:
+        data = json.loads(body or b"{}")
+    except RecursionError:
+        raise ValueError("nested too deep") from None
+    if not isinstance(data, dict):
+        raise ValueError("not an object")
+    # protobuf tells a value it refuses whole, in a time of the square of its
+    # depth: 100 KB of brackets held the event loop for half a second
+    level: list[t.Any] = [data]
+    for _ in range(_MAX_DEPTH):
+        level = [
+            value
+            for parent in level
+            for value in (parent.values() if isinstance(parent, dict) else parent)
+            if isinstance(value, (dict, list))
+        ]
+        if not level:
+            return data
+    raise ValueError("nested too deep")
 
 
 def _read_path(request: "Request", descriptor: "Descriptor") -> dict[str, t.Any]:
@@ -157,4 +175,5 @@ def _read_value(field: FieldDescriptor | None, value: str) -> t.Any:
     return value
 
 
+_MAX_DEPTH: t.Final = 100  # that of the messages json_format takes
 _BOOLS: t.Final = {"true": True, "false": False}

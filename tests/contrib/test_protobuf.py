@@ -127,7 +127,9 @@ class TranscodingTestCase(unittest.IsolatedAsyncioTestCase):
             (b"not json", "Expecting value"),
             (b'"\xff"', "can't decode"),
             (b"[]", "not an object"),
-            (b"[" * 100_000, "nested too deep"),
+            (b"[" * 1_000_000, "nested too deep"),
+            (b'{"at": ' + b"[" * 100 + b"]" * 100 + b"}", "nested too deep"),
+            (b'{"at": ' + b"[" * 99 + b"]" * 99 + b"}", "at"),
             (b'{"nope": 1}', "nope"),
             (b'{"times": "many"}', "times"),
         ):
@@ -144,16 +146,6 @@ class TranscodingTestCase(unittest.IsolatedAsyncioTestCase):
         for query in ("page_size=x", "nope=1", "page_size=1&page_size=2"):
             with self.subTest(query):
                 response = await self.client.get(f"/api/v1/echoes?{query}")
-                self.assertEqual(response.status_code, 400)
-
-    async def test_a_field_nested_too_deep_is_refused_at_every_depth(self) -> None:
-        for depth in range(10_000, 80_000, 5_000):
-            with self.subTest(depth):
-                response = await self.client.post(
-                    "/api/v1/echoes:send",
-                    content=b'{"at": ' + b"[" * depth + b"]" * depth + b"}",
-                    headers={"content-type": "application/json"},
-                )
                 self.assertEqual(response.status_code, 400)
 
     async def test_a_method_not_given_is_not_served(self) -> None:

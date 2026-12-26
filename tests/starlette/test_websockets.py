@@ -223,7 +223,7 @@ class ResourceTestCase(unittest.IsolatedAsyncioTestCase):
             ('"refuse"', 409, "The room is full"),
             ('"break"', 500, "Internal Server Error"),
             ("not json", 400, "a message is not JSON"),
-            ("[" * 100_000, 400, "a message is not JSON"),
+            ("[" * 1_000_000, 400, "a message is not JSON"),
             (b"1", 400, "a message is not JSON"),
         ):
             with self.subTest(text[:20]):
