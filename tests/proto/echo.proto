@@ -15,13 +15,13 @@ service Echo {
   rpc GetEcho(GetEchoRequest) returns (SendEchoResponse) {
     option (google.api.http) = {get: "/v1/echoes/{text}"};
   }
+  // a variable of the path, the rest of the body
+  rpc SetEcho(SendEchoRequest) returns (SendEchoResponse) {
+    option (google.api.http) = {put: "/v1/echoes/{text}" body: "*"};
+  }
   // the query alone
   rpc ListEchoes(ListEchoesRequest) returns (ListEchoesResponse) {
     option (google.api.http) = {get: "/v1/echoes"};
-  }
-  // a custom verb, failing
-  rpc FailEcho(SendEchoRequest) returns (SendEchoResponse) {
-    option (google.api.http) = {post: "/v1/echoes:fail" body: "*"};
   }
   // no rule: not served over HTTP
   rpc HideEcho(SendEchoRequest) returns (SendEchoResponse);
@@ -47,8 +47,10 @@ message GetEchoRequest {
 message ListEchoesRequest {
   int32 page_size = 1;
   string filter = 2;
+  repeated string suffixes = 3;
 }
 
 message ListEchoesResponse {
   repeated string texts = 1;
+  int32 total_size = 2;
 }

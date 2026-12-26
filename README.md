@@ -89,7 +89,10 @@ Set as environment variables with the prefix of the project
 | Name | Default | Meaning |
 |---|---|---|
 | `STARLETTE_LOGGING_LEVEL` | `INFO` | the level of the logger of the addon, `ingot_starlette` |
-| `STARLETTE_IS_DEBUG` | `False` | whether a failed request answers with its traceback; never in production |
+| `STARLETTE_IS_DEBUG` | `False` | whether a request failed by a fault of the server answers with its traceback, in place of its problem; never in production |
+
+The size of a body is not limited here: set the limit of the proxy in front of
+the server.
 
 ### Bootstraps
 

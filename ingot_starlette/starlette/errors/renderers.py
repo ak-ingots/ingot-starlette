@@ -7,13 +7,14 @@ __all__ = (
 )
 
 import abc
+import contextlib
 import html
 import json
 import typing as t
 
 from ingots.puer import Entity
 from starlette.responses import HTMLResponse, Response
-from starlette.websockets import WebSocket, WebSocketState
+from starlette.websockets import WebSocket, WebSocketDisconnect, WebSocketState
 
 from .policies import encode_problem
 
@@ -44,11 +45,13 @@ class BaseStarletteProblemRenderer(Entity):
         response = self._render_response(problem, connection)
         if not isinstance(connection, WebSocket):
             return response
-        if connection.application_state == WebSocketState.CONNECTED:
-            await connection.send_text(self._render_message(problem, connection))
-            await connection.close(_PROBLEM_CODES + problem.status)
-        else:
-            await connection.send_denial_response(response)
+        message = self._render_message(problem, connection)
+        with contextlib.suppress(WebSocketDisconnect, OSError):  # the client gone
+            if connection.application_state == WebSocketState.CONNECTED:
+                await connection.send_text(message)
+                await connection.close(_PROBLEM_CODES + problem.status)
+            elif connection.application_state == WebSocketState.CONNECTING:
+                await connection.send_denial_response(response)
         return None
 
     @abc.abstractmethod

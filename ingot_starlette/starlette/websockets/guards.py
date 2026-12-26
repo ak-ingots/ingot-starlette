@@ -49,4 +49,7 @@ def is_origin_allowed(
         return True
     if origin in origins:
         return True
-    return host is not None and urllib.parse.urlsplit(origin).netloc == host
+    try:
+        return host is not None and urllib.parse.urlsplit(origin).netloc == host
+    except ValueError:  # not a URL
+        return False

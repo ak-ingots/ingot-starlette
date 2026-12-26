@@ -3,6 +3,7 @@
 __all__ = (
     "BaseStarletteErrorPolicy",
     "BaseStaticStarletteErrorPolicy",
+    "ClientGoneStarletteErrorPolicy",
     "HttpStarletteErrorPolicy",
     "InternalStarletteErrorPolicy",
     "encode_problem",
@@ -14,6 +15,7 @@ import typing as t
 
 from ingots.puer import Entity
 from starlette.exceptions import HTTPException
+from starlette.requests import ClientDisconnect
 
 from .data import StarletteProblem
 
@@ -113,6 +115,17 @@ class InternalStarletteErrorPolicy(BaseStaticStarletteErrorPolicy):
     @t.override
     def _get_detail(self, error: Exception) -> str | None:
         return None
+
+
+class ClientGoneStarletteErrorPolicy(BaseStaticStarletteErrorPolicy):
+    """
+    The ``ClientDisconnect`` of Starlette, a client gone while it sent its
+    body: no fault of the server, 499 as nginx tells it, for the logs alone.
+    """
+
+    EXCEPTION = ClientDisconnect
+    STATUS = 499
+    TITLE = "Client Closed Request"
 
 
 class HttpStarletteErrorPolicy(BaseStarletteErrorPolicy):

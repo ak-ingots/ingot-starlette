@@ -96,22 +96,16 @@ class BaseStarletteProtobufEndpoint(StarletteEndpoint):
 
         async def endpoint(request: "Request") -> "Response":
             message = request_class()
-            name = message.DESCRIPTOR.name
-            if rule.body == "*":
-                try:
-                    data = json.loads(await request.body() or b"{}")
-                except ValueError as error:
-                    raise HTTPException(400, f"not a {name}: {error}") from None
-                if not isinstance(data, dict):
-                    raise HTTPException(400, f"not a {name}: not an object")
-            else:
-                data = _read_query(
-                    request, rule, t.cast("Descriptor", message.DESCRIPTOR)
-                )
+            descriptor = t.cast("Descriptor", message.DESCRIPTOR)
+            name = descriptor.name
             try:
+                if rule.body == "*":
+                    data = _read_body(await request.body())
+                else:
+                    data = _read_query(request, rule, descriptor)
                 json_format.ParseDict(data, message)
-                json_format.ParseDict(dict(request.path_params), message)
-            except json_format.ParseError as error:
+                json_format.ParseDict(_read_path(request, descriptor), message)
+            except (ValueError, json_format.ParseError) as error:
                 raise HTTPException(400, f"not a {name}: {error}") from None
             reply = await rpc.handler(message, request)
             return JSONResponse(
@@ -125,23 +119,61 @@ class BaseStarletteProtobufEndpoint(StarletteEndpoint):
         return endpoint
 
 
+def _read_body(body: bytes) -> dict[str, t.Any]:
+    try:
+        data = json.loads(body or b"{}")
+    except RecursionError:
+        raise ValueError("nested too deep") from None
+    if not isinstance(data, dict):
+        raise ValueError("not an object")
+    # protobuf tells a value it refuses whole, in a time of the square of its
+    # depth: 100 KB of brackets held the event loop for half a second
+    level: list[t.Any] = [data]
+    for _ in range(_MAX_DEPTH):
+        level = [
+            value
+            for parent in level
+            for value in (parent.values() if isinstance(parent, dict) else parent)
+            if isinstance(value, (dict, list))
+        ]
+        if not level:
+            return data
+    raise ValueError("nested too deep")
+
+
+def _read_path(request: "Request", descriptor: "Descriptor") -> dict[str, t.Any]:
+    return {
+        name: _read_value(descriptor.fields_by_name.get(name), value)
+        for name, value in request.path_params.items()
+    }
+
+
 def _read_query(
     request: "Request", rule: HttpRule, descriptor: "Descriptor"
 ) -> dict[str, t.Any]:
-    # a field repeated is given again, a=1&a=2; the variables of the path win;
-    # a bool of JSON a literal, of the query a string: true or false
+    # a field by its name or that of its JSON, a repeated one given again,
+    # a=1&a=2; the variables of the path win
+    fields = {field.json_name: field for field in descriptor.fields}
+    fields.update(descriptor.fields_by_name)
     query: dict[str, t.Any] = {}
     for key in request.query_params:
-        if key in rule.variables:
+        field = fields.get(key)
+        if field is not None and field.name in rule.variables:
             continue
-        field = descriptor.fields_by_name.get(key)
-        is_bool = field is not None and field.type == FieldDescriptor.TYPE_BOOL
-        values: list[t.Any] = [
-            _BOOLS.get(value, value) if is_bool else value
-            for value in request.query_params.getlist(key)
+        values = [
+            _read_value(field, value) for value in request.query_params.getlist(key)
         ]
-        query[key] = values if len(values) > 1 else values[0]
+        is_list = len(values) > 1 or (field is not None and field.is_repeated)
+        query[key] = values if is_list else values[0]
     return query
 
 
+def _read_value(field: FieldDescriptor | None, value: str) -> t.Any:
+    # a bool of JSON is a literal, of a URL a string
+    if field is not None and field.type == FieldDescriptor.TYPE_BOOL:
+        return _BOOLS.get(value, value)
+    return value
+
+
+_MAX_DEPTH: t.Final = 100  # that of the messages json_format takes
 _BOOLS: t.Final = {"true": True, "false": False}

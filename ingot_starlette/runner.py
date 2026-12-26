@@ -2,6 +2,7 @@
 
 __all__ = ("StarletteRunner",)
 
+import asyncio
 import logging
 import typing as t
 from dataclasses import dataclass
@@ -18,6 +19,10 @@ if t.TYPE_CHECKING:
     from .project import StarletteProject
 
 logger = logging.getLogger(__name__)
+
+# a server out of its grace cancels its calls and shuts down at once: the time
+# they have to end, their project still there
+_CANCELLED_TIMEOUT: t.Final = 5.0
 
 
 class StarletteRunner(Starlette):
@@ -60,6 +65,7 @@ class StarletteRunner(Starlette):
         self._project_cls = project_cls
         self._cli_args = cli_args
         self._project: "StarletteProject | None" = None
+        self._calls: "set[asyncio.Future[None]]" = set()
 
     @t.final
     @property
@@ -80,7 +86,13 @@ class StarletteRunner(Starlette):
             await self._serve_lifespan(receive, send)
             return
         self.project  # no request before the lifespan has started the project
-        await super().__call__(scope, receive, send)
+        call = asyncio.get_running_loop().create_future()
+        self._calls.add(call)
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            self._calls.remove(call)
+            call.set_result(None)
 
     @t.final
     async def _serve_lifespan(self, receive: "Receive", send: "Send") -> None:
@@ -106,6 +118,7 @@ class StarletteRunner(Starlette):
         project.cli._cli_set_args(self._cli_args)
         try:
             await project._configure()
+            self._take(project)
         except Exception as error:
             if isinstance(error, UserError):
                 logger.error("configuring failed: %s", error)
@@ -113,6 +126,10 @@ class StarletteRunner(Starlette):
                 logger.exception("configuring failed: %r", error)
             await project._do_shut_down()
             raise
+        self._project = project
+
+    @t.final
+    def _take(self, project: "StarletteProject") -> None:
         own, starlette = self._get_own(), project.starlette
         self.router.routes = [*own.routes, *starlette.get_routes()]
         self.user_middleware = [*own.middleware, *starlette.get_middleware()]
@@ -123,7 +140,6 @@ class StarletteRunner(Starlette):
         }
         self.debug = own.debug or project.settings.configs.STARLETTE_IS_DEBUG
         self.middleware_stack = None  # built anew, of this project, at the first call
-        self._project = project
 
     @t.final
     def _get_own(self) -> "_Own":
@@ -143,13 +159,25 @@ class StarletteRunner(Starlette):
 
     @t.final
     async def _stop(self) -> None:
-        project, self._project = self._project, None
+        project = self._project
         if project is None:
             return
         try:
-            await project._do_shut_down()
-        except Exception as error:
-            logger.exception("shutting down failed: %r", error)
+            await self._wait_calls()
+        finally:
+            self._project = None
+            try:
+                await project._do_shut_down()
+            except Exception as error:
+                logger.exception("shutting down failed: %r", error)
+
+    @t.final
+    async def _wait_calls(self) -> None:
+        if not self._calls:
+            return
+        _, stuck = await asyncio.wait(self._calls, timeout=_CANCELLED_TIMEOUT)
+        if stuck:
+            logger.warning("shutting down with calls still running: %s", len(stuck))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
