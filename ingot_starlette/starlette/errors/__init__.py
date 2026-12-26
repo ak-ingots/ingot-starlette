@@ -4,6 +4,7 @@ __all__ = (
     "BaseStarletteErrorPolicy",
     "BaseStarletteProblemRenderer",
     "BaseStaticStarletteErrorPolicy",
+    "ClientGoneStarletteErrorPolicy",
     "HttpStarletteErrorPolicy",
     "InternalStarletteErrorPolicy",
     "StarletteErrorsUnit",
@@ -16,11 +17,14 @@ __all__ = (
 import typing as t
 
 from ingots.puer import Slot, Unit
+from starlette.middleware.errors import ServerErrorMiddleware
+from starlette.requests import Request
 
 from .data import StarletteProblem
 from .policies import (
     BaseStarletteErrorPolicy,
     BaseStaticStarletteErrorPolicy,
+    ClientGoneStarletteErrorPolicy,
     HttpStarletteErrorPolicy,
     InternalStarletteErrorPolicy,
     encode_problem,
@@ -41,8 +45,8 @@ class StarletteErrorsUnit(Unit):
     """
     The policies of the project, each in a slot of its own, shared by the
     subtrees: :attr:`internal` takes every exception no other policy takes,
-    :attr:`http` the ``HTTPException`` of Starlette. An exception class has
-    one policy::
+    :attr:`http` the ``HTTPException`` of Starlette, :attr:`client_gone` its
+    ``ClientDisconnect``. An exception class has one policy::
 
         class AppStarletteErrorsUnit(StarletteErrorsUnit):
             insufficient_funds = Slot(InsufficientFundsPolicy)
@@ -57,6 +61,7 @@ class StarletteErrorsUnit(Unit):
 
     internal = Slot(InternalStarletteErrorPolicy)
     http = Slot(HttpStarletteErrorPolicy)
+    client_gone = Slot(ClientGoneStarletteErrorPolicy)
 
     _policies_by_exception: t.ClassVar[dict[type[Exception], str]]
 
@@ -112,6 +117,14 @@ class ProblemHandler:
         self, connection: "HTTPConnection", error: Exception
     ) -> "Response | None":
         problem = self._policy.report(error, connection)
+        if (
+            self._policy.EXCEPTION is Exception
+            and connection.app.debug
+            and isinstance(connection, Request)
+        ):
+            return ServerErrorMiddleware(connection.app).debug_response(
+                connection, error
+            )
         return await self._renderer.render(problem, connection)
 
 

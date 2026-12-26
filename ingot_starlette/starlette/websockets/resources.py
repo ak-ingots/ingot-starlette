@@ -4,13 +4,14 @@ __all__ = ("BaseStarletteWebSocketResource", "StarletteWebSocketRoute")
 
 import abc
 import asyncio
+import contextlib
 import json
 import typing as t
 
 from ingots.puer import Entity
 from starlette.exceptions import HTTPException
 from starlette.routing import WebSocketRoute
-from starlette.websockets import WebSocket, WebSocketState
+from starlette.websockets import WebSocket, WebSocketDisconnect, WebSocketState
 
 from ..errors import encode_problem
 
@@ -43,9 +44,10 @@ class BaseStarletteWebSocketResource(Entity):
     runs for it, :meth:`run_operation`. :meth:`_open` may refuse it, raising,
     before it is accepted; each message, of JSON, goes to :meth:`_receive`; a
     failure of either closes it by its problem, ``4000 + status``, and
-    :meth:`send_problem` tells one without closing. A shutdown closes it as
-    going away, 1001, for the client to come back; :meth:`_close` runs at
-    every end.
+    :meth:`send_problem` tells one without closing. A client gone is no
+    failure, a send to it ends the serving. A cancellation closes it as going
+    away, 1001, unless the server closed it before, as uvicorn does at its
+    shutdown, by 1012; :meth:`_close` runs at every end.
     """
 
     project: "StarletteProject"
@@ -72,23 +74,39 @@ class BaseStarletteWebSocketResource(Entity):
         self._caller = await self.project.starlette.callers.get(websocket)
         try:
             await self._open()
-            await websocket.accept(subprotocol=self._get_subprotocol())
-            async for text in websocket.iter_text():
+            try:
+                await websocket.accept(subprotocol=self._get_subprotocol())
+            except OSError:  # Starlette tells it as a disconnect later only
+                return
+            while websocket.application_state == WebSocketState.CONNECTED:
+                received = await websocket.receive()
+                if received["type"] == "websocket.disconnect":
+                    return
                 try:
-                    message = json.loads(text)
-                except ValueError:
+                    message = json.loads(received.get("text") or "")
+                except ValueError, RecursionError:
                     raise HTTPException(400, "a message is not JSON") from None
                 await self._receive(message)
+        except WebSocketDisconnect:
+            if not self._is_gone():
+                raise  # of another WebSocket this one sent to
         except asyncio.CancelledError:
             if websocket.application_state == WebSocketState.CONNECTED:
-                await asyncio.shield(websocket.close(_GOING_AWAY))
+                with contextlib.suppress(WebSocketDisconnect):
+                    await asyncio.shield(websocket.close(_GOING_AWAY))
             raise
         finally:
             await self._close()
 
     @t.final
     async def send(self, message: object) -> None:
-        """Sends a message, of JSON."""
+        """
+        Sends a message, of JSON.
+
+        :raises WebSocketDisconnect: the client is gone, or the WebSocket closed.
+        """
+        if self._is_gone():  # a RuntimeError of Starlette
+            raise WebSocketDisconnect(1006)
         await self._websocket.send_text(json.dumps(message))
 
     @t.final
@@ -96,8 +114,11 @@ class BaseStarletteWebSocketResource(Entity):
         """
         Sends the problem of an exception, ``{"problem": ...}``, by its
         policy, logged, the WebSocket kept: a message failed, not the
-        connection.
+        connection. The disconnect of its own client is raised on: there is
+        nobody to tell.
         """
+        if isinstance(error, WebSocketDisconnect) and self._is_gone():
+            raise error
         problem = self.project.starlette.errors.encode(error, self._websocket)
         await self.send({"problem": encode_problem(problem)})
 
@@ -122,6 +143,11 @@ class BaseStarletteWebSocketResource(Entity):
 
     async def _close(self) -> None:
         """At the end, whatever it is: what the resource holds let go. Nothing here."""
+
+    @t.final
+    def _is_gone(self) -> bool:
+        states = (self._websocket.client_state, self._websocket.application_state)
+        return WebSocketState.DISCONNECTED in states
 
     def _get_subprotocol(self) -> str | None:
         """The subprotocol of the accept, of ``Sec-WebSocket-Protocol``: none."""
