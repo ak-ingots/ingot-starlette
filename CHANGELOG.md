@@ -2,6 +2,27 @@
 
 <!-- towncrier release notes start -->
 
+## [0.9.0] - 2026-12-26
+### Changed
+- **Breaking:** the errors have the slot `client_gone`, the policy of Starlette's
+  `ClientDisconnect`: a policy of your own for it takes this name, one of another name
+  fails with a `TypeError`.
+- Moved on to ingots 0.42.
+
+### Fixed
+- A client gone is no fault of the server: a WebSocket ends with no error in the log,
+  a request whose body it did not send whole is logged at `INFO`, by the new
+  `ClientGoneStarletteErrorPolicy`, the slot `client_gone` of the errors.
+- A start that fails building the routes or the middleware is logged and shuts the
+  project down. At a shutdown the WebSockets the server cancelled close before their
+  project does, up to 5 seconds.
+- The transcoding of protobuf takes a repeated field given once in the query, a field
+  by its name in JSON (`?isOn=true`) and a bool in the path.
+- What a client sends unfit is refused, no longer a 500 with a traceback in the log:
+  JSON nested too deep and a WebSocket message of bytes by 400, an `Origin` that is
+  no URL by 403.
+- `STARLETTE_IS_DEBUG` answers with the traceback under `/api` and the pages too.
+
 ## [0.8.0] - 2026-12-25
 ### Added
 - Added `ingot-starlette/endpoint` to the bootstraps of the domain `ingot-starlette`: the endpoint of a resource, its `POST` route running an operation, and its test.
