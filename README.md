@@ -94,6 +94,49 @@ Set as environment variables with the prefix of the project
 The size of a body is not limited here: set the limit of the proxy in front of
 the server.
 
+### Measure the requests
+
+The extra `otel` (`uv add "ingot-starlette[otel]"`) tells the duration of the requests to
+OpenTelemetry by [ingot-otel](https://github.com/ak-ingots/ingot-otel), the
+application joining `OTelProject` and its units with those of this addon:
+
+```python
+class AppConfigs(StarletteOTelConfigs, OTelConfigs):
+    pass
+
+
+class AppSettingsUnit(StarletteSettingsUnit, OTelSettingsUnit):
+    configs = Slot(AppConfigs)
+
+
+class AppLoggingUnit(StarletteLoggingUnit, OTelLoggingUnit):
+    project: "AppProject"
+
+
+class AppStarletteUnit(StarletteOTelUnit):
+    api = Slot(AppApiUnit)
+
+
+class AppProject(StarletteProject, OTelProject):
+    settings = Slot(AppSettingsUnit)
+    logging = Slot(AppLoggingUnit)
+    starlette = Slot(AppStarletteUnit)
+```
+
+The histogram is `http.server.request.duration` of the semantic conventions,
+by the method, the scheme, the status and the route: its template,
+`/api/orders/{uid}`, never the path, and none where no route takes the path.
+`error.type` is told of a status from 500 and of a response torn by an
+exception; a request cancelled has no status, one its client left may have
+any, as the server handles it. What runs in the background after the response
+is not timed; a WebSocket is not told.
+A subclass with middleware of its own yields those of
+`super()._iter_middleware()` first, or their time and their answers are lost, as are those of
+`app.add_middleware`, outside them all.
+
+`STARLETTE_OTEL_DURATION_BUCKETS`, a config of `StarletteOTelConfigs`, sets the bounds of its
+buckets in seconds: `APP_STARLETTE_OTEL_DURATION_BUCKETS=0.1,1`.
+
 ### Bootstraps
 
 The addon ships the bootstraps of what an application writes once for each

@@ -36,9 +36,10 @@ dependencies = [
     "starlette>=1.10,<2",
 ]
 
+[project.optional-dependencies]
+otel = ["ingot-otel>=0.2.0,<0.3"]
 # The transcoding of the services of protobuf to HTTP and JSON: protobuf
 # alone, no grpcio.
-[project.optional-dependencies]
 protobuf = ["googleapis-common-protos>=1.70,<2", "protobuf>=6.31,<8"]
 
 [project.urls]
@@ -75,6 +76,7 @@ dev = [
     "grpcio-tools>=1.84.1",
     "h11",
     "httpx",
+    "ingot-otel>=0.2.0,<0.3",
     "mypy",
     "mypy-protobuf>=5.1.0",
     "protobuf>=6.31,<8",

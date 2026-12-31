@@ -40,7 +40,7 @@ wheel-test: all  ## unittest on the built wheel, once per interpreter in PYTHONS
 
 # The extras of the wheel the tests take, and what they need beside it: the
 # client of Starlette's TestClient, and a server.
-EXTRAS ?= protobuf
+EXTRAS ?= protobuf,otel
 TOOLS ?= httpx uvicorn
 
 # What the tests of the bootstraps import, beside the wheel: the same range as
