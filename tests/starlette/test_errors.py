@@ -3,6 +3,11 @@
 import typing as t
 import unittest
 
+from ingots.defaults.operations import (
+    Caller,
+    OperationPermissionsError,
+    Permissions,
+)
 from ingots.puer import Slot
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
@@ -60,6 +65,9 @@ ERRORS: "t.Final[dict[str, Exception]]" = {
     "sold-out": SoldOutError("no <more>"),
     "untold": ShopError(),
     "fault": ValueError("a secret"),
+    "refused": OperationPermissionsError.for_caller(
+        Caller(uid="mallory"), "run-1", Permissions({})
+    ),
     "busy": HTTPException(503, "Busy <now>", headers={"retry-after": "7"}),
 }
 
@@ -118,6 +126,10 @@ class ResponsesTestCase(unittest.IsolatedAsyncioTestCase):
                         "title": "Internal Server Error",
                     },
                 ),
+                (
+                    "refused",  # the caller and the operation kept from it
+                    {"type": "about:blank", "status": 403, "title": "Forbidden"},
+                ),
                 ("busy", {"type": "about:blank", "status": 503, "title": "Busy <now>"}),
             ):
                 with self.subTest(name):
@@ -174,6 +186,7 @@ class ResponsesTestCase(unittest.IsolatedAsyncioTestCase):
         async with serving(create_runner(ShopProject)) as client:
             for name, level, has_traceback in (
                 ("sold-out", "INFO", False),
+                ("refused", "INFO", False),
                 ("fault", "ERROR", True),
             ):
                 with self.subTest(name):
