@@ -2,6 +2,11 @@
 
 <!-- towncrier release notes start -->
 
+## [0.11.0] - 2026-12-31
+### Added
+- The extra `otel`: `ingot_starlette.contrib.otel` tells the duration of the
+  requests, by their route and status, to OpenTelemetry by ingot-otel.
+
 ## [0.10.0] - 2026-12-31
 ### Changed
 - An operation refused to its caller, `OperationPermissionsError`, is answered by 403, no more 500. A policy of an application for this exception goes to the slot `permissions` of its errors unit: in another slot the class is refused.
