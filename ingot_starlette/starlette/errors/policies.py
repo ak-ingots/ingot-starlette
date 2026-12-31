@@ -6,6 +6,7 @@ __all__ = (
     "ClientGoneStarletteErrorPolicy",
     "HttpStarletteErrorPolicy",
     "InternalStarletteErrorPolicy",
+    "PermissionsStarletteErrorPolicy",
     "encode_problem",
 )
 
@@ -13,6 +14,7 @@ import abc
 import logging
 import typing as t
 
+from ingots.defaults.operations import OperationPermissionsError
 from ingots.puer import Entity
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
@@ -111,6 +113,21 @@ class InternalStarletteErrorPolicy(BaseStaticStarletteErrorPolicy):
     TITLE = "Internal Server Error"
     LOG_LEVEL = logging.ERROR
     LOG_EXC_INFO = True
+
+    @t.override
+    def _get_detail(self, error: Exception) -> str | None:
+        return None
+
+
+class PermissionsStarletteErrorPolicy(BaseStaticStarletteErrorPolicy):
+    """
+    The ``OperationPermissionsError`` of ingots, an operation refused to its
+    caller: 403, naming neither the caller nor the permissions it lacks.
+    """
+
+    EXCEPTION = OperationPermissionsError
+    STATUS = 403
+    TITLE = "Forbidden"
 
     @t.override
     def _get_detail(self, error: Exception) -> str | None:

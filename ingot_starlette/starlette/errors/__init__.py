@@ -7,6 +7,7 @@ __all__ = (
     "ClientGoneStarletteErrorPolicy",
     "HttpStarletteErrorPolicy",
     "InternalStarletteErrorPolicy",
+    "PermissionsStarletteErrorPolicy",
     "StarletteErrorsUnit",
     "StarletteHtmlProblemRenderer",
     "StarletteJsonProblemRenderer",
@@ -27,6 +28,7 @@ from .policies import (
     ClientGoneStarletteErrorPolicy,
     HttpStarletteErrorPolicy,
     InternalStarletteErrorPolicy,
+    PermissionsStarletteErrorPolicy,
     encode_problem,
 )
 from .renderers import (
@@ -46,7 +48,8 @@ class StarletteErrorsUnit(Unit):
     The policies of the project, each in a slot of its own, shared by the
     subtrees: :attr:`internal` takes every exception no other policy takes,
     :attr:`http` the ``HTTPException`` of Starlette, :attr:`client_gone` its
-    ``ClientDisconnect``. An exception class has one policy::
+    ``ClientDisconnect``, :attr:`permissions` the refusal of an operation.
+    An exception class has one policy::
 
         class AppStarletteErrorsUnit(StarletteErrorsUnit):
             insufficient_funds = Slot(InsufficientFundsPolicy)
@@ -62,6 +65,7 @@ class StarletteErrorsUnit(Unit):
     internal = Slot(InternalStarletteErrorPolicy)
     http = Slot(HttpStarletteErrorPolicy)
     client_gone = Slot(ClientGoneStarletteErrorPolicy)
+    permissions = Slot(PermissionsStarletteErrorPolicy)
 
     _policies_by_exception: t.ClassVar[dict[type[Exception], str]]
 
