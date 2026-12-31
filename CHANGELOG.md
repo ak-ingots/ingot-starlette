@@ -2,6 +2,11 @@
 
 <!-- towncrier release notes start -->
 
+## [0.10.0] - 2026-12-31
+### Changed
+- An operation refused to its caller, `OperationPermissionsError`, is answered by 403, no more 500. A policy of an application for this exception goes to the slot `permissions` of its errors unit: in another slot the class is refused.
+- Moved on to ingots 0.43.
+
 ## [0.9.0] - 2026-12-26
 ### Changed
 - **Breaking:** the errors have the slot `client_gone`, the policy of Starlette's

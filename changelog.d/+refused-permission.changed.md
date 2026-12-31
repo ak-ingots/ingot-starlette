@@ -1,1 +1,0 @@
-An operation refused to its caller, `OperationPermissionsError`, is answered by 403, no more 500. A policy of an application for this exception goes to the slot `permissions` of its errors unit: in another slot the class is refused.
