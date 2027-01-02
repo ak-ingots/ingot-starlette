@@ -1,0 +1,9 @@
+global: { scrape_interval: 1s }
+scrape_configs:
+  # the commands, by the collector: the job is their service
+  - job_name: collector
+    honor_labels: true
+    static_configs: [{ targets: ["collector:9464", "collector:8888"] }]
+  # the web server, asked itself
+  - job_name: web
+    static_configs: [{ targets: ["app:8000"] }]

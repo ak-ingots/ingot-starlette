@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [lint, test, coverage, cl-check]
+        target: [lint, test, coverage, example-test, cl-check]
     steps:
       - uses: actions/checkout@v7
         with:
