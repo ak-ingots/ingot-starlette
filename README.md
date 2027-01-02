@@ -137,6 +137,50 @@ A subclass with middleware of its own yields those of
 `STARLETTE_OTEL_DURATION_BUCKETS`, a config of `StarletteOTelConfigs`, sets the bounds of its
 buckets in seconds: `APP_STARLETTE_OTEL_DURATION_BUCKETS=0.1,1`.
 
+### Metrics for Prometheus
+
+The extra `prometheus` (`uv add "ingot-starlette[prometheus]"`) gives the metrics
+of [ingot-otel](https://github.com/ak-ingots/ingot-otel) at `GET /metrics`, by
+the pages of the application. The commands push theirs, as they end before
+Prometheus comes; the web server is of a project of its own, inheriting that of
+the commands:
+
+```python
+from ingot_otel.contrib.otlp.grpc import OTelOtlpGrpcUnit
+from ingot_otel.contrib.prometheus import OTelPrometheusExporter
+from ingot_starlette.contrib.prometheus import StarlettePrometheusPagesUnit
+
+
+class AppStarletteUnit(StarletteOTelUnit):
+    pages = Slot(StarlettePrometheusPagesUnit)
+
+
+class AppProject(StarletteProject, OTelProject):  # CommandRunner(AppProject)
+    settings = Slot(AppSettingsUnit)
+    logging = Slot(AppLoggingUnit)
+    otel = Slot(OTelOtlpGrpcUnit)
+    starlette = Slot(AppStarletteUnit)
+
+
+class AppWebOTelUnit(OTelOtlpGrpcUnit):  # the traces pushed still
+    metrics_exporter = Slot(OTelPrometheusExporter)
+
+
+class AppWebProject(AppProject):  # StarletteRunner(AppWebProject)
+    otel = Slot(AppWebOTelUnit)
+```
+
+- Pages of your own extend `StarlettePrometheusPagesUnit` and add their routes
+  after those of `super()._iter_routes()`. For another path,
+  `StarlettePrometheusEndpoint` goes into the slot of any unit that routes.
+- Whoever reaches the application reads the metrics: close the path in the proxy
+  in front of it.
+- One worker: of several, each answers by its own metrics. Scale by containers.
+- A project whose metrics go elsewhere fails to start under `StarletteRunner`.
+
+[examples/otel](https://github.com/ak-ingots/ingot-starlette/tree/main/examples/otel)
+is such an application, with a collector and a Prometheus.
+
 ### Bootstraps
 
 The addon ships the bootstraps of what an application writes once for each

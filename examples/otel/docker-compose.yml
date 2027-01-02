@@ -1,0 +1,37 @@
+# Its image takes dist/ of `make example-build`: run it first.
+name: ingot-starlette-otel
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: examples/otel/Dockerfile
+      args:
+        PYTHON: ${OTEL_EXAMPLE_PYTHON:-}
+    environment:
+      APP_IS_STRICT_CONFIGS: "on"
+      APP_OTEL_SERVICE_NAME: echo
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+      # the commands: the collector adds them up
+      OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: delta
+    ports: ["127.0.0.1:${OTEL_TEST_APP_PORT:-8072}:8000"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import socket; socket.create_connection(("localhost", 8000), 1)
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    depends_on: [collector]
+
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: [--config, /collector.yaml]
+    volumes: ["./collector.yaml:/collector.yaml:ro"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command: [--config.file=/prometheus.yaml]
+    volumes: ["./prometheus.yaml:/prometheus.yaml:ro"]
+    ports: ["127.0.0.1:${OTEL_TEST_PROMETHEUS_PORT:-8074}:9090"]

@@ -16,14 +16,16 @@ AGAINST ?= origin/main
 ##@ Checks
 
 .PHONY: check
-check: lint test coverage wheel-test cl-check  ## Every check: lint, test, coverage, wheel-test, cl-check
+check: lint test coverage wheel-test example-test cl-check  ## Every check: lint, test, coverage, wheel-test, example-test, cl-check
 
 .PHONY: lint
 lint:  ## black --check, isort --check, flake8, mypy --strict
 	uv run black --check --diff $(SRC)
 	uv run isort --check-only --diff $(SRC)
 	uv run flake8 $(SRC)
-	uv run mypy $(SRC)
+	uv run mypy --exclude '^examples/otel/' $(SRC)
+	# an application of its own, its modules of the names of the demo's
+	cd $(OTEL_EXAMPLE) && PYTHONPATH= uv run mypy .
 
 .PHONY: test
 test:  ## unittest on the working tree
@@ -40,7 +42,7 @@ wheel-test: all  ## unittest on the built wheel, once per interpreter in PYTHONS
 
 # The extras of the wheel the tests take, and what they need beside it: the
 # client of Starlette's TestClient, and a server.
-EXTRAS ?= protobuf,otel
+EXTRAS ?= protobuf,otel,prometheus
 TOOLS ?= httpx uvicorn
 
 # What the tests of the bootstraps import, beside the wheel: the same range as
@@ -63,6 +65,24 @@ installed-test:
 			|| { rm -rf "$$tmp"; exit 1; }; \
 		rm -rf "$$tmp"; \
 	done
+
+
+# The application of examples/otel as one runs it, beside a collector and a
+# Prometheus (ADR 0016 of ingots-libs): its scenarios call it from here.
+# OTEL_TEST_* configure them and the ports compose publishes alike.
+OTEL_EXAMPLE := examples/otel
+export OTEL_EXAMPLE_PYTHON := $(lastword $(PYTHONS))
+export OTEL_TEST_IS_STRICT_CONFIGS ?= on
+.PHONY: example-build
+example-build: all  ## The distributions of examples/otel, what its image takes
+	uv export --quiet --no-dev --group otel-example --no-emit-project --no-hashes \
+		--output-file dist/otel-requirements.txt
+
+.PHONY: example-test
+example-test: example-build  ## The scenarios of examples/otel against it in Docker
+	@trap 'docker compose -f $(OTEL_EXAMPLE)/docker-compose.yml down --volumes --timeout 1' EXIT; \
+	docker compose -f $(OTEL_EXAMPLE)/docker-compose.yml up --build --detach --wait --quiet-pull; \
+	(cd $(OTEL_EXAMPLE) && PYTHONPATH= uv run python -m scenarios testing run -v)
 
 
 ##@ Code

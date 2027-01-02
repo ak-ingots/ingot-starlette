@@ -37,7 +37,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-otel = ["ingot-otel>=0.2.0,<0.3"]
+otel = ["ingot-otel>=0.3.0,<0.4"]
+prometheus = ["ingot-otel[prometheus]>=0.3.0,<0.4"]
 # The transcoding of the services of protobuf to HTTP and JSON: protobuf
 # alone, no grpcio.
 protobuf = ["googleapis-common-protos>=1.70,<2", "protobuf>=6.31,<8"]
@@ -76,7 +77,7 @@ dev = [
     "grpcio-tools>=1.84.1",
     "h11",
     "httpx",
-    "ingot-otel>=0.2.0,<0.3",
+    "ingot-otel[otlp-grpc,prometheus]>=0.3.0,<0.4",
     "mypy",
     "mypy-protobuf>=5.1.0",
     "protobuf>=6.31,<8",
@@ -87,6 +88,11 @@ dev = [
 changelog = ["towncrier"]
 # the server of the demo in its image, `make perf-build` exporting it
 demo = ["uvicorn[standard]>=0.54,<1"]
+# what the image of examples/otel takes, `make example-build` exporting it
+otel-example = [
+    "ingot-otel[otlp-grpc,prometheus]>=0.3.0,<0.4",
+    "uvicorn[standard]>=0.54,<1",
+]
 
 [tool.black]
 line-length = 88

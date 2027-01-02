@@ -37,6 +37,8 @@ A library (ADR 0003), Python >= 3.14, part of the
   `make proto` and committed.
 - `contrib/otel/`, the extra `otel`, on ingot-otel: `StarletteOTelUnit`, the
   duration of the requests by its outermost middleware.
+- `contrib/prometheus.py`, the extra `prometheus`: the endpoint giving the
+  metrics of ingot-otel, and the pages with it.
 - `py_bootstrap/`, the domain `ingot-starlette` of `bootstrap`: `endpoint/`
   (`ingot-starlette/endpoint`), `error_policy/`
   (`ingot-starlette/error-policy`), `project/` (`ingot-starlette/project`,
@@ -51,6 +53,9 @@ A library (ADR 0003), Python >= 3.14, part of the
   `perf/demo`, its stand of the load against its floor, Starlette alone
   (`perf/README.md` of `ingots-libs`; `make perf-smoke` runs its scenarios
   dry).
+- `examples/otel`: an application whose commands push the metrics and whose web
+  server gives them by a route, beside a collector and a Prometheus in Docker;
+  its `scenarios/` are run by `make example-test`.
 - `tests/test_readme.py` runs the README for consumers; `python -m
   ingot_starlette` runs the addon on its own (prefix `INGOT`).
 
@@ -60,11 +65,12 @@ Everything goes through `make` (run `make` alone for the target list); uv
 provides the environments and interpreters.
 
 ```bash
-make check        # what CI runs: lint, test, coverage, wheel-test, cl-check
+make check        # what CI runs: lint, test, coverage, wheel-test, example-test, cl-check
 make lint         # black --check, isort --check, flake8, mypy --strict
 make test         # unittest on the working tree
 make coverage     # the same under coverage; fails below 99%
 make wheel-test   # unittest on the built wheel, PYTHONS="3.14 3.15"
+make example-test # the scenarios of examples/otel against it in Docker
 make format       # isort, black
 make proto        # the code of tests/proto/*.proto
 make perf-smoke   # the scenarios of perf/demo, dry, against the demo in Docker
